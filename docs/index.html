@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="da" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Event Brain · GenUI Blueprint & Claude Code Guide</title>
+<meta name="description" content="Giv dine AI-agenter kontekst før de vågner: generisk blueprint med fælles event stream i Supabase, 8 sek. berigelse før webhook, personlige bots og enkle team-bots i Slack." />
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
+<style>
+  /* Calm GenUI OKLCH tokens + semantics (light & dark) */
+  :root {
+    --forest: #04474b;
+    --forest-deep: #0a383b;
+    --forest-near: #041b1c;
+    --cream: #f0e3a9;
+    --paper: #faf7ee;
+    --ink: #1b1a18;
+    --white: #fff;
+    --red: #f5302f;
+
+    --n-50: oklch(.985 .006 88);
+    --n-100: oklch(.965 .007 88);
+    --n-200: oklch(.922 .008 88);
+    --n-600: oklch(.50 .011 85);
+    --m-50: oklch(.975 .011 201);
+    --m-100: oklch(.948 .011 201);
+    --m-200: oklch(.915 .033 201);
+    --m-300: oklch(.859 .040 201);
+    --a-50: oklch(.965 .015 305);
+    --a-200: oklch(.87 .04 305);
+    --a-600: oklch(.54 .085 305);
+    --a-700: oklch(.45 .085 305);
+
+    --bg: var(--m-100);
+    --surface: var(--white);
+    --canvas: var(--white);
+    --raised: var(--white);
+    --sunk: var(--paper);
+    --fg: var(--ink);
+    --line: oklch(.916 .009 201);
+    --line-strong: rgba(27, 26, 24, 0.16);
+    --muted: var(--n-600);
+    --faint: oklch(.62 .012 86);
+    --mark: var(--forest);
+    --mark-soft: var(--m-200);
+    --mark-hover: var(--forest-deep);
+    --mark-fg: var(--white);
+    --mark-50: var(--m-50);
+    --mark-line: var(--m-300);
+    --agent: var(--a-600);
+    --agent-fg: var(--a-700);
+    --agent-soft: var(--a-50);
+    --agent-line: var(--a-200);
+    --ok: oklch(.48 .10 150);
+    --ok-soft: oklch(.95 .028 150);
+    --bad: oklch(.42 .17 25);
+    --bad-soft: oklch(.955 .022 27);
+    --warn: oklch(.36 .075 75);
+    --warn-soft: oklch(.955 .032 78);
+    --code-bg: #0c2224;
+    --code-fg: #e7f3f3;
+
+    --shadow-xs: 0 1px 2px rgba(4, 27, 28, 0.05);
+    --elev-2: 0 1px 2px rgb(4 27 28 / 0.04), 0 12px 32px rgb(4 27 28 / 0.05);
+    --r-sm: 10px;
+    --r: 14px;
+    --r-lg: 16px;
+    --r-xl: 20px;
+    --r-pill: 999px;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --f-body: "Switzer", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --f-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: oklch(.19 .017 201);
+    --surface: oklch(.225 .021 201);
+    --canvas: oklch(.225 .021 201);
+    --raised: oklch(.27 .022 201);
+    --sunk: oklch(.255 .02 201);
+    --fg: oklch(.95 .010 90);
+    --line: oklch(.33 .022 201);
+    --line-strong: oklch(.45 .02 201);
+    --muted: oklch(.76 .015 201);
+    --faint: oklch(.58 .018 201);
+    --mark: oklch(.82 .06 201);
+    --mark-soft: oklch(.30 .035 201);
+    --mark-hover: oklch(.87 .05 201);
+    --mark-fg: var(--forest-near);
+    --mark-50: oklch(.25 .025 201);
+    --mark-line: oklch(.45 .04 201);
+    --agent: oklch(.76 .08 305);
+    --agent-fg: oklch(.82 .07 305);
+    --agent-soft: oklch(.28 .036 305);
+    --agent-line: oklch(.44 .06 305);
+    --ok: oklch(.66 .12 150);
+    --ok-soft: oklch(.29 .04 145);
+    --bad: oklch(.76 .14 25);
+    --bad-soft: oklch(.30 .05 27);
+    --warn: oklch(.82 .12 80);
+    --warn-soft: oklch(.30 .04 75);
+    --code-bg: oklch(.16 .016 201);
+    --code-fg: oklch(.93 .012 201);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --elev-2: 0 1px 2px rgb(0 0 0 / 0.30), 0 12px 32px rgb(0 0 0 / 0.25);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 400 15px/1.55 var(--f-body);
+    -webkit-font-smoothing: antialiased;
+    transition: background 180ms var(--ease), color 180ms var(--ease);
+  }
+  a { color: var(--mark); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+  /* App Shell: left tinted rail + elevated white canvas (radius 20px) */
+  .app {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100vh;
+    background: var(--bg);
+  }
+
+  .rail {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: var(--r-sm);
+    background: var(--mark); color: var(--mark-fg);
+    display: grid; place-items: center; flex: none;
+  }
+  .brand-text strong { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+  .brand-text small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+
+  .rail-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+  .nav-grp {
+    margin: 12px 0 4px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .nav-grp:first-child { margin-top: 2px; }
+  .rail-nav a {
+    display: flex; align-items: center; gap: 9px;
+    min-height: 34px; padding: 6px 10px;
+    border-radius: var(--r-sm);
+    color: var(--muted); font-size: 13.5px; font-weight: 500;
+    text-decoration: none;
+    transition: background 120ms var(--ease), color 120ms var(--ease);
+  }
+  .rail-nav a:hover { background: var(--sunk); color: var(--fg); }
+  .rail-nav a.on {
+    background: var(--surface); color: var(--fg); font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+  .rail-nav a.on .nav-dot { background: var(--mark); }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); flex: none; }
+  .nav-dot.agent { background: var(--agent); }
+
+  .rail-foot {
+    display: flex; flex-direction: column; gap: 10px;
+    padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .theme-group {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 6px; font-size: 12.5px; color: var(--muted);
+  }
+  .seg-ctrl {
+    display: inline-flex; padding: 2px; border-radius: var(--r-sm);
+    background: var(--sunk); border: 1px solid var(--line);
+  }
+  .seg-ctrl button {
+    border: 0; background: transparent; color: var(--muted);
+    font: 500 12px/1 var(--f-body); padding: 6px 10px;
+    border-radius: 8px; cursor: pointer;
+  }
+  .seg-ctrl button[aria-checked="true"] {
+    background: var(--surface); color: var(--fg); font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+  .gh-link {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 12px; border-radius: var(--r-sm);
+    background: var(--mark); color: var(--mark-fg) !important;
+    font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  .gh-link:hover { background: var(--mark-hover); text-decoration: none; }
+
+  /* Main canvas inside the tinted frame */
+  .main {
+    min-width: 0;
+    margin: 12px 12px 12px 0;
+    padding: 36px clamp(20px, 4vw, 52px) 64px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    box-shadow: var(--elev-2);
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  /* Typography & Badges */
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--agent-fg); background: var(--agent-soft);
+    border: 1px solid var(--agent-line); padding: 5px 11px; border-radius: var(--r-pill);
+    margin-bottom: 14px;
+  }
+  .kicker-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--agent); }
+  h1 {
+    font-size: clamp(30px, 4vw, 42px); font-weight: 600; line-height: 1.1;
+    letter-spacing: -0.03em; color: var(--fg); margin-bottom: 14px;
+  }
+  .hero-lead {
+    font-size: 17px; line-height: 1.5; color: var(--muted); max-width: 720px; margin-bottom: 22px;
+  }
+  .action-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 38px; padding: 0 16px; border-radius: var(--r-sm);
+    font: 600 13.5px/1 var(--f-body); cursor: pointer; border: 1px solid transparent;
+    text-decoration: none; transition: background 120ms var(--ease);
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--mark); color: var(--mark-fg) !important; }
+  .btn-primary:hover { background: var(--mark-hover); }
+  .btn-secondary { background: var(--surface); color: var(--fg) !important; border-color: var(--line-strong); }
+  .btn-secondary:hover { background: var(--sunk); }
+  .btn-agent { background: var(--agent-soft); color: var(--agent-fg) !important; border-color: var(--agent-line); }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    margin-bottom: 40px;
+  }
+  .metric {
+    background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 14px 16px;
+  }
+  .metric strong { display: block; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); }
+  .metric span { font-size: 12.5px; color: var(--muted); }
+
+  /* Sections */
+  section { margin-bottom: 52px; scroll-margin-top: 24px; }
+  .sec-label {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  h2 {
+    font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.22;
+    color: var(--fg); margin-bottom: 8px;
+  }
+  .sec-lead { font-size: 15px; color: var(--muted); max-width: 720px; margin-bottom: 18px; }
+
+  /* GenUI Interactive Surface (AI Elements contract: Tool, Sources, Card, Confirmation) */
+  .genui-shell {
+    background: var(--sunk);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 18px;
+  }
+  .genui-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .genui-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--agent-fg);
+  }
+  .spark {
+    display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px;
+    background: var(--agent-soft); border: 1px solid var(--agent-line); color: var(--agent);
+    font-size: 12px;
+  }
+  .scenario-tabs {
+    display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r-sm);
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .scenario-tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    font: 500 12.5px/1 var(--f-body); padding: 7px 11px; border-radius: 7px; cursor: pointer;
+  }
+  .scenario-tabs button.active {
+    background: var(--mark); color: var(--mark-fg); font-weight: 600;
+  }
+
+  .genui-stack { display: flex; flex-direction: column; gap: 12px; }
+
+  /* AI Element: Tool call disclosure */
+  .tool-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 14px 16px;
+  }
+  .tool-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .tool-name {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px/1 var(--f-mono); color: var(--fg);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: var(--r-pill);
+  }
+  .chip-ok { background: var(--ok-soft); color: var(--ok); }
+  .chip-agent { background: var(--agent-soft); color: var(--agent-fg); }
+  .chip-mark { background: var(--mark-soft); color: var(--mark); }
+  .chip-bad { background: var(--bad-soft); color: var(--bad); }
+  .chip-warn { background: var(--warn-soft); color: var(--warn); }
+
+  .tool-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .trace-pill {
+    font-size: 12.5px; padding: 5px 10px; border-radius: 8px;
+    background: var(--sunk); border: 1px solid var(--line); color: var(--fg);
+  }
+  .trace-pill.drop { background: var(--bad-soft); color: var(--bad); text-decoration: line-through; border-color: transparent; }
+
+  /* AI Element: Enriched Brief Card + Sources */
+  .brief-card {
+    background: var(--surface); border: 1px solid var(--agent-line); border-radius: var(--r);
+    padding: 18px;
+  }
+  .brief-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .brief-head h3 { font-size: 16px; font-weight: 600; color: var(--fg); }
+  .brief-bullets { list-style: none; display: flex; flex-direction: column; gap: 7px; margin: 10px 0 12px; }
+  .brief-bullets li {
+    display: flex; align-items: flex-start; gap: 9px; font-size: 14px; color: var(--fg);
+  }
+  .b-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--agent); margin-top: 8px; flex: none; }
+  .sources-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+  }
+  .cite {
+    font: 500 11.5px/1 var(--f-mono); padding: 4px 8px; border-radius: 6px;
+    background: var(--sunk); border: 1px solid var(--line); color: var(--fg);
+  }
+
+  /* AI Element: Confirmation / Approval block (needsApproval: true) */
+  .confirm-card {
+    background: var(--surface); border: 1px solid var(--mark-line); border-radius: var(--r);
+    padding: 16px 18px;
+  }
+  .confirm-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .confirm-draft {
+    background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: 12px 14px; font-size: 13.5px; color: var(--fg); margin: 10px 0 12px;
+  }
+  .confirm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .confirm-note { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+  /* Generic grids & cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 18px;
+  }
+  .card h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 5px; color: var(--fg); }
+  .card p { font-size: 13.5px; color: var(--muted); }
+  .mono-sub { font: 500 12px/1.3 var(--f-mono); color: var(--mark); margin-bottom: 8px; }
+
+  .step-list { display: flex; flex-direction: column; gap: 10px; }
+  .step-row {
+    display: flex; gap: 14px; align-items: flex-start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 16px 18px;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--mark-soft); color: var(--mark);
+    font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none;
+  }
+  .step-row h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .step-row p { font-size: 13.5px; color: var(--muted); }
+
+  /* Code blocks */
+  .code-wrap { position: relative; margin-top: 12px; }
+  pre {
+    background: var(--code-bg); color: var(--code-fg);
+    border: 1px solid var(--line); border-radius: var(--r);
+    padding: 16px 18px; overflow-x: auto;
+    font: 400 12.5px/1.55 var(--f-mono);
+  }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px;
+    height: 28px; padding: 0 10px; border-radius: 7px;
+    background: rgba(255,255,255,0.12); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    font: 600 11.5px/1 var(--f-body); cursor: pointer;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.22); }
+
+  /* Footer */
+  .canvas-foot {
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 12.5px; color: var(--muted);
+  }
+
+  @media (max-width: 960px) {
+    .metrics, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .rail {
+      position: sticky; top: 0; height: auto; z-index: 40;
+      background: var(--bg); border-bottom: 1px solid var(--line);
+      padding: 10px 14px; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .rail-nav { display: none; }
+    .rail-foot { flex-direction: row; padding: 0; border: 0; align-items: center; }
+    .theme-group > span { display: none; }
+    .main { margin: 12px; padding: 24px 18px 40px; }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .metrics, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left tinted sidebar rail -->
+  <aside class="rail">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>Event Brain</strong>
+        <small>GenUI · Blueprint</small>
+      </span>
+    </a>
+
+    <nav class="rail-nav" aria-label="Sektioner">
+      <div class="nav-grp">Overblik</div>
+      <a href="#top" class="on"><span class="nav-dot"></span>Introduktion</a>
+      <a href="#genui-demo"><span class="nav-dot agent"></span>Live GenUI-flow</a>
+      <a href="#arkitektur"><span class="nav-dot"></span>Før &amp; efter</a>
+      <a href="#brancher"><span class="nav-dot"></span>Alle brancher</a>
+
+      <div class="nav-grp">Arkitektur</div>
+      <a href="#infrastruktur"><span class="nav-dot"></span>Infrastruktur</a>
+      <a href="#berigelse"><span class="nav-dot"></span>8 sek. berigelse</a>
+      <a href="#worker"><span class="nav-dot"></span>Stateless Worker</a>
+      <a href="#team-bots"><span class="nav-dot agent"></span>Slack &amp; MS Teams</a>
+      <a href="#database"><span class="nav-dot"></span>Datamodel (SQL)</a>
+
+      <div class="nav-grp">Kom i gang</div>
+      <a href="#claude-setup"><span class="nav-dot"></span>Opsætning i Claude</a>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="theme-group">
+        <span>Tema</span>
+        <div class="seg-ctrl" role="radiogroup" aria-label="Vælg tema">
+          <button type="button" role="radio" aria-checked="true" onclick="setTheme('light', this)">Lys</button>
+          <button type="button" role="radio" aria-checked="false" onclick="setTheme('dark', this)">Mørk</button>
+        </div>
+      </div>
+      <a class="gh-link" href="https://github.com/srosenlund/grok-bot-event-brain">GitHub-repo →</a>
+    </div>
+  </aside>
+
+  <!-- Main white canvas card -->
+  <main id="top" class="main">
+    <div class="wrap">
+      <div class="kicker"><span class="kicker-dot"></span>Åbent GenUI-blueprint · Alle virksomheder</div>
+      <h1>Giv dine AI-agenter kontekst — før de vågner.</h1>
+      <p class="hero-lead">Du kobler dine mails, din kalender og Slack eller Microsoft Teams på en AI-agent og regner med, at den <em>instantly</em> bliver skarpere. Det sker bare ikke, før virksomhedens hændelser samles i én fælles event stream og beriges med kontekst, inden agenten får besked.</p>
+
+      <div class="action-row">
+        <a class="btn btn-primary" href="#claude-setup">Sæt op med Claude Code</a>
+        <a class="btn btn-agent" href="#genui-demo">✦ Afprøv GenUI-flowet</a>
+        <a class="btn btn-secondary" href="https://github.com/srosenlund/grok-bot-event-brain">Se koden på GitHub</a>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><strong>Din stack</strong><span>Mail · Chat · CRM · Filer</span></div>
+        <div class="metric"><strong>≤ 8 sek.</strong><span>Berigelse før levering</span></div>
+        <div class="metric"><strong>GenUI-kort</strong><span>Kilder + godkendelse</span></div>
+        <div class="metric"><strong>Kun kladder</strong><span>Aldrig auto-send</span></div>
+      </div>
+
+      <!-- Interactive GenUI Demo Surface -->
+      <section id="genui-demo">
+        <div class="sec-label">Interaktivt eksempel · GenUI-flade</div>
+        <h2>Sådan ser kontekst og godkendelse ud i praksis</h2>
+        <p class="sec-lead">Skift mellem 3 typer virksomheder herunder for at se, hvordan én og samme event stream filtrerer støj, pakker konteksten og beder om eksplicit godkendelse på en mailkladde.</p>
+
+        <div class="genui-shell">
+          <div class="genui-head">
+            <div class="genui-title"><span class="spark">✦</span> Agent-overflade · Kontekst &amp; godkendelse</div>
+            <div class="scenario-tabs" role="tablist" aria-label="Vælg branche">
+              <button type="button" class="active" onclick="loadScenario('saas', this)">SaaS · Kunde</button>
+              <button type="button" onclick="loadScenario('agency', this)">Bureau · Projekt</button>
+              <button type="button" onclick="loadScenario('ops', this)">Handel · Leverandør</button>
+            </div>
+          </div>
+
+          <div class="genui-stack">
+            <!-- 1. Tool trace -->
+            <div class="tool-card">
+              <div class="tool-top">
+                <span class="tool-name">⚙ enrich_event · <span id="g-time">6.1s</span></span>
+                <span class="chip chip-ok">✓ Valideret &amp; kontekstklar</span>
+              </div>
+              <div id="g-pills" class="tool-pills"></div>
+            </div>
+
+            <!-- 2. GenUI Overview Card with Citations -->
+            <div class="brief-card">
+              <div class="brief-head">
+                <h3 id="g-title"></h3>
+                <span id="g-stream" class="chip chip-agent"></span>
+              </div>
+              <ul id="g-bullets" class="brief-bullets"></ul>
+              <div id="g-sources" class="sources-row"></div>
+            </div>
+
+            <!-- 3. GenUI Confirmation / Approval (needsApproval: true) -->
+            <div class="confirm-card">
+              <div class="confirm-top">
+                <strong style="font-size:14px;">Godkendelse påkrævet · Opret mailkladde</strong>
+                <span id="g-approval-chip" class="chip chip-warn">Afventer dit svar</span>
+              </div>
+              <div id="g-draft" class="confirm-draft"></div>
+              <div class="confirm-actions">
+                <button type="button" class="btn btn-primary" style="height:34px;font-size:13px;" onclick="decideDraft('approved')">Godkend kladde</button>
+                <button type="button" class="btn btn-secondary" style="height:34px;font-size:13px;" onclick="decideDraft('denied')">Afvis</button>
+                <span class="confirm-note">🔒 Kun kladde i indbakken · Agenten må aldrig sende selv</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Before / After -->
+      <section id="arkitektur">
+        <div class="sec-label">01 · Hvorfor</div>
+        <h2>Koblet indbakke alene gør ikke en agent klog</h2>
+        <p class="sec-lead">En enkelt e-mail fortæller ikke agenten, hvem afsenderen er i dit netværk, hvilken kunde eller sag det gælder, hvad der ligger i CRM og chat, eller hvad I aftalte på sidste møde.</p>
+        <div class="grid-2">
+          <div class="card">
+            <span class="chip chip-bad" style="margin-bottom:10px;">Før · Direkte kobling</span>
+            <h3>Agenten vågner blank</h3>
+            <p>En ny mail lander direkte hos botten uden baggrund. Den kender ikke relationen, mangler åbne opgaver og ved ikke, om mailen bare er støj. Du ender med at copy-paste hele historikken selv.</p>
+          </div>
+          <div class="card" style="border-color: var(--mark-line);">
+            <span class="chip chip-ok" style="margin-bottom:10px;">Efter · Beriget event stream</span>
+            <h3>Agenten vågner klar til handling</h3>
+            <p>Alle dine kilder skriver ind i én fælles event stream i Supabase. I op til 8 sekunder sorteres støj fra, kunden eller sagen matches, og fakta, beslutninger og opgaver pakkes ind i webhooken, før agenten vækkes.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Industries -->
+      <section id="brancher">
+        <div class="sec-label">02 · Passer til alle brancher</div>
+        <h2>Samme arkitektur — dine egne arbejdsstrømme</h2>
+        <p class="sec-lead">Datamodellen er helt fri (<code>public.streams</code>). Du bestemmer selv, hvilke områder og kanaler din virksomhed arbejder i:</p>
+        <div class="grid-4">
+          <div class="card">
+            <div class="mono-sub">sales · customers · product</div>
+            <h3>SaaS &amp; Tech</h3>
+            <p>Kobl CRM, chat, mail og support sammen til kundestatus, fornyelser og mødeforberedelse.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">leads · clients · delivery</div>
+            <h3>Bureau &amp; Rådgivning</h3>
+            <p>Hold styr på kundemøder, manglende godkendelser, tidsplaner og tilbud på tværs af projekter.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">orders · suppliers · finance</div>
+            <h3>Handel &amp; Produktion</h3>
+            <p>Sammenkobl leverandørmails, ordrer, nøglekunder og aftaler, før botten foreslår svar.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">support · ops · billing</div>
+            <h3>Service &amp; Drift</h3>
+            <p>Saml sager, serviceaftaler, interne overleveringer og opfølgninger i én fælles hukommelse.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Infrastructure overview -->
+      <section id="infrastruktur">
+        <div class="sec-label">03 · Infrastruktur der skal bruges</div>
+        <h2>Hele stakken på 5 overskuelige komponenter</h2>
+        <p class="sec-lead">Du behøver ikke et stort enterprise-setup. Blueprintet er bygget til at køre stabilt og billigt på moderne standardkomponenter, du selv ejer:</p>
+        <div class="step-list">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Supabase (Postgres) · Database &amp; event stream</h3>
+              <p>Ét Postgres-projekt gemmer hændelser, kunder/entiteter, fakta, opgaver og beslutninger — og vækker workeren på millisekunder via <code>LISTEN/NOTIFY</code> (husk session pooler på port <code>5432</code>).</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">2</div>
+            <div>
+              <h3>1 lille Docker-container · Stateless Event Worker</h3>
+              <p>Kører <code>worker/Dockerfile</code> på fx <strong>Sliplane</strong>, <strong>Fly.io</strong>, <strong>Railway</strong> eller egen VPS (~256–512 MB RAM). Ejer ingen data og håndterer både 8-sekunders live-berigelse og tunge baggrundsjobs.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">3</div>
+            <div>
+              <h3>Datakilder &amp; indgang · Mail, chat, CRM og filer</h3>
+              <p>Kobles på via Supabase Edge Functions eller worker-ruter: <strong>Outlook eller Gmail</strong>, <strong>Slack eller Microsoft Teams</strong>, dit CRM (HubSpot, Attio, Pipedrive, Salesforce) samt SharePoint, Google Drive eller Notion.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">4</div>
+            <div>
+              <h3>Grok Bot · Personlige agenter &amp; teamkanaler</h3>
+              <p>Leverer brugerfladen uden at du skal kode den fra bunden: personlige agenter med klikbare overblikskort samt delte specialist-bots direkte i <strong>Slack eller Microsoft Teams</strong>.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">5</div>
+            <div>
+              <h3>AI-model, Secret Manager &amp; CI-scanning</h3>
+              <p>Valgfri sprogmodel (Claude, OpenAI, xAI) til klassifikation/udkast <em>efter</em> støjfilteret, nøgler i en secret manager (fx Doppler eller Supabase Secrets) og automatisk <code>gitleaks</code>-scanning i GitHub Actions.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8-second pipeline -->
+      <section id="berigelse">
+        <div class="sec-label">04 · 8-sekunders berigelsen</div>
+        <h2>3 trin inden webhooken rammer din agent</h2>
+        <p class="sec-lead">Referencekoden ligger i <a href="https://github.com/srosenlund/grok-bot-event-brain/blob/main/supabase/functions/enrich-and-dispatch/index.ts"><code>supabase/functions/enrich-and-dispatch/index.ts</code></a>. Det første lag kører helt uden sprogmodel, så støj og privatliv stoppes deterministisk i serveren.</p>
+
+        <div class="step-list">
+          <div class="step-row">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Filtrér støj, nyhedsbreve og private 1:1-beskeder fra</h3>
+              <p><code>List-Unsubscribe</code>, <code>Precedence: bulk</code>, no-reply-afsendere og private 1:1 DM'er / private mails droppes hårdt ved indgangen, før noget når en agent.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">2</div>
+            <div>
+              <h3>Kobl til rigtig kunde, lead, leverandør eller sag</h3>
+              <p>Hændelsen matches mod kanoniske entiteter (synkroniseret fra dit CRM) ud fra domæne, afsender, modpart og tråd. Ved tvivl stopper pipen i stedet for at gætte.</p>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-num">3</div>
+            <div>
+              <h3>Pak baggrunden direkte i webhooken</h3>
+              <p>Seneste bekræftede fakta, åbne opgaver, tidligere beslutninger og trådkontekst pakkes i én signeret JSON-webhook med <code>outboundMailMode: "draft_only"</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('webhook-json', this)">Kopiér JSON</button>
+          <pre id="webhook-json">{
+  "version": "1.0",
+  "source": "email",
+  "provider": "outlook",
+  "stream": "customers",
+  "entity": { "name": "NordicFlow ApS", "type": "customer" },
+  "event": {
+    "actorName": "Mads",
+    "actorEmail": "mads@nordicflow.example",
+    "subject": "Opfølgning på kontraktfornyelse og Q1-leverance"
+  },
+  "context": {
+    "facts": [
+      { "key": "plan", "value": "Enterprise · fornyelse 1. marts" },
+      { "key": "open_blocker", "value": "Q1-leveranceplan afventer godkendelse" }
+    ],
+    "openTasks": [
+      { "title": "Forbered statusmøde torsdag kl. 10:00" }
+    ],
+    "recentDecisions": [
+      { "summary": "Send opdateret prisoverslag inkl. ekstra moduler" }
+    ]
+  },
+  "guardrails": { "outboundMailMode": "draft_only", "allowAutoSend": false }
+}</pre>
+        </div>
+      </section>
+
+      <!-- Stateless Worker -->
+      <section id="worker">
+        <div class="sec-label">05 · Stateless baggrunds-worker</div>
+        <h2>Event-drevet worker til 8-sekunders berigelse og tunge jobs</h2>
+        <p class="sec-lead">Serverless-funktioner passer godt til indgang, men live-klassifikation, dokumentopsummeringer og morgenbriefs har brug for en lille, stateless container-worker (<a href="https://github.com/srosenlund/grok-bot-event-brain/tree/main/worker"><code>worker/</code></a> — klar til Docker, Sliplane, Fly.io eller Railway).</p>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="card">
+            <span class="chip chip-mark" style="margin-bottom:8px;">LISTEN / NOTIFY · 0 spildt polling</span>
+            <h3>Vågner på millisekunder</h3>
+            <p>En Postgres-trigger på <code>public.events</code> sender <code>pg_notify</code> i samme sekund en hændelse lander. Workeren holder én session-forbindelse (port 5432) med automatisk reconnect og 30 sek. fallback-poll.</p>
+          </div>
+          <div class="card">
+            <span class="chip chip-ok" style="margin-bottom:8px;">Reserveret live-slot · Ingen indhold i logs</span>
+            <h3>Stabil under spidsbelastning</h3>
+            <p>Workeren ejer ingen data, reserverer altid et dedikeret slot til live-berigelse (så tunge baggrundsjobs aldrig blokerer 8-sekunders-vinduet) og udstiller kun tællinger og latenstid på <code>GET /healthz</code>.</p>
+          </div>
+        </div>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('worker-health', this)">Kopiér</button>
+          <pre id="worker-health">docker build -f worker/Dockerfile -t event-brain-worker .
+docker run -p 8080:8080 --env-file .env event-brain-worker
+
+# Readback via GET /healthz (kun metadata — aldrig mails eller prompts)
+{
+  "status": "ok",
+  "listen": "listening",
+  "last_notify_age_s": 4,
+  "slots": { "max_concurrent": 4, "reserved_live": 1, "active_live": 0, "active_background": 1 },
+  "usage_24h": { "live_calls": 184, "background_calls": 12, "dropped_noise": 96, "last_ms": 1420 }
+}</pre>
+        </div>
+      </section>
+
+      <!-- Team bots -->
+      <section id="team-bots">
+        <div class="sec-label">06 · Slack &amp; Microsoft Teams</div>
+        <h2>Enkle team-bots i Slack eller Microsoft Teams + personlig assistent</h2>
+        <p class="sec-lead">Komplekse bot-rutiner skaber støj. Det enkle mønster virker i både <strong>Slack</strong> og <strong>Microsoft Teams</strong>: hver medarbejder/leder har sin egen personlige bot med klikbare overblikskort, og i teamets kanaler kører fokuserede bots med stramme regler for, hvornår de må blande sig.</p>
+        <div class="grid-4">
+          <div class="card">
+            <div class="mono-sub">#sales · #customers</div>
+            <h3>Salg &amp; Kunder</h3>
+            <p>Nye henvendelser, tilbud, kontraktfornyelser og mødeforberedelse.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">#delivery · #projects</div>
+            <h3>Projekter &amp; Leverance</h3>
+            <p>Kundestatus, manglende godkendelser, deadlines og opfølgning.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">#ops · #finance</div>
+            <h3>Økonomi &amp; Drift</h3>
+            <p>Aftaler, fakturaer, leverandører og faste driftsopgaver.</p>
+          </div>
+          <div class="card">
+            <div class="mono-sub">#product · #support</div>
+            <h3>Produkt &amp; Support</h3>
+            <p>Kundefeedback, fejlhåndtering, releases og korte statusopdateringer.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Database -->
+      <section id="database">
+        <div class="sec-label">07 · Datamodel i Supabase</div>
+        <h2>7 overskuelige tabeller i Postgres</h2>
+        <p class="sec-lead">Hele skemaet ligger i <a href="https://github.com/srosenlund/grok-bot-event-brain/blob/main/supabase/migrations/001_event_stream.sql"><code>supabase/migrations/001_event_stream.sql</code></a> — helt uden branchespecifikke låse.</p>
+        <div class="grid-2">
+          <div class="card">
+            <span class="chip chip-mark" style="margin-bottom:8px;">streams · events · entities</span>
+            <h3>Indsamling &amp; matchning</h3>
+            <p>Dine egne arbejdsstrømme, append-only event stream på tværs af kilder og kanoniske kunder, leads, leverandører og projekter.</p>
+          </div>
+          <div class="card">
+            <span class="chip chip-agent" style="margin-bottom:8px;">facts · tasks · decisions · deliveries</span>
+            <h3>Hukommelse &amp; sporbarhed</h3>
+            <p>Struktureret kontekst til webhooken plus fuld log over hvad der blev filtreret fra som støj, beriget og leveret.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Claude Code setup -->
+      <section id="claude-setup">
+        <div class="sec-label">08 · Kom i gang på 15 minutter</div>
+        <h2>Tilpas til din virksomhed med Claude Code</h2>
+        <p class="sec-lead">Repoet indeholder en færdig <code>CLAUDE.md</code> og skabeloner i <code>bots/</code>. Klon repoet, åbn Claude Code i mappen, og brug prompten herunder.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('cli-cmd', this)">Kopiér</button>
+          <pre id="cli-cmd">git clone https://github.com/srosenlund/grok-bot-event-brain.git
+cd grok-bot-event-brain
+claude</pre>
+        </div>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('claude-prompt', this)">Kopiér prompt</button>
+          <pre id="claude-prompt">Læs CLAUDE.md, supabase/migrations/001_event_stream.sql, supabase/functions/enrich-and-dispatch/index.ts og worker/README.md.
+
+Hjælp mig med at tilpasse dette blueprint til min virksomhed som en lille pilot:
+1. Spørg mig kort om min forretning, mine 2-4 vigtigste arbejdsstrømme (streams) og min værktøjsstack (mail, chat, CRM, filer).
+2. Opdatér streams-tabellen og konfigurér støj- og privatlivsfilteret først (drop nyhedsbreve og 1:1 DM'er i serveren).
+3. Sæt worker/ op (lokalt eller i Docker) med Postgres LISTEN/NOTIFY og bekræft GET /healthz.
+4. Tilpas 1 personlig agent + 1 delt team-bot fra bots/-skabelonerne med stramme tavshedsregler og kun-kladde-regel på mail.
+
+Spørg mig om mine valg, før du opretter eller ændrer noget.</pre>
+        </div>
+      </section>
+
+      <footer class="canvas-foot">
+        <span>Åbent GenUI-blueprint · <a href="https://github.com/srosenlund/grok-bot-event-brain">srosenlund/grok-bot-event-brain</a> · MIT-licens</span>
+        <span>Calm GenUI · Lys &amp; mørk tilstand</span>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<script>
+const SCENARIOS = {
+  saas: {
+    time: '6.1s',
+    stream: 'stream: customers',
+    title: 'NordicFlow ApS · Statusmøde torsdag 10:00',
+    pills: [
+      { text: 'Nyhedsbrev droppet', drop: true },
+      { text: 'Privat 1:1 DM droppet', drop: true },
+      { text: 'Match: NordicFlow ApS (Enterprise)' },
+      { text: '2 fakta · 1 opgave · 1 beslutning' }
+    ],
+    bullets: [
+      '<strong>Indgående mail:</strong> Mads spørger til kontraktfornyelsen (1. marts) og Q1-leveranceplanen.',
+      '<strong>Sidste beslutning:</strong> Send opdateret prisoverslag inkl. to ekstra moduler før torsdag.',
+      '<strong>Åben opgave:</strong> Mangler godkendelse på leveranceplan før mødet kl. 10:00.'
+    ],
+    sources: ['[Mail · i dag 08:12]', '[CRM · Enterprise]', '[Slack/Teams · #customers]', '[Notion · Mødereferat]'],
+    draft: '<strong>Til:</strong> mads@nordicflow.example · <strong>Emne:</strong> Re: Kontraktfornyelse og Q1-leverance<br/><br/>Hej Mads — tak for opfølgningen. Jeg sender det opdaterede prisoverslag inkl. ekstra moduler med ind, så vi kan låse Q1-leveranceplanen på mødet torsdag kl. 10.'
+  },
+  agency: {
+    time: '5.4s',
+    stream: 'stream: delivery',
+    title: 'Kystværk A/S · Designgodkendelse afventer',
+    pills: [
+      { text: 'Auto-notifikation droppet', drop: true },
+      { text: 'Match: Kystværk A/S (Web-projekt)' },
+      { text: 'Tidsplan + 2 åbne kommentarer koblet på' }
+    ],
+    bullets: [
+      '<strong>Indgående besked:</strong> Kunden har tilføjet kommentarer til forsidens udkast og spørger til deadline.',
+      '<strong>Sidste beslutning:</strong> Ingen ændringer i scope uden justering af lancering d. 15.',
+      '<strong>Åben opgave:</strong> Afklar endelig godkendelse inden fredag kl. 12.'
+    ],
+    sources: ['[Mail · 09:04]', '[Projekt · Sprint 4]', '[Slack/Teams · #delivery]', '[Filer · Design v3]'],
+    draft: '<strong>Til:</strong> anne@kystvaerk.example · <strong>Emne:</strong> Re: Kommentarer til forside v3<br/><br/>Hej Anne — super skarpe input. Hvis vi låser godkendelsen senest fredag kl. 12, holder vi lanceringen d. 15 som aftalt. Skal vi lige vende de to punkter i 10 minutter i eftermiddag?'
+  },
+  ops: {
+    time: '4.8s',
+    stream: 'stream: ops',
+    title: 'Nordisk Pak ApS · Leveranceforsinkelse uge 5',
+    pills: [
+      { text: 'Faktura-spam droppet', drop: true },
+      { text: 'Match: Nordisk Pak ApS (Leverandør)' },
+      { text: 'Ordre #4821 + aftalevilkår koblet på' }
+    ],
+    bullets: [
+      '<strong>Indgående mail:</strong> Leverandøren melder 4 dages forsinkelse på del-leverance til ordre #4821.',
+      '<strong>Sidste beslutning:</strong> Prioritér dellevering på de 3 nøglevarer, så kundelevering ikke rammes.',
+      '<strong>Åben opgave:</strong> Bekræft dellevering og opdatér lagerplan.'
+    ],
+    sources: ['[Mail · 07:48]', '[ERP/CRM · Ordre #4821]', '[Slack/Teams · #ops]', '[Kontrakt · SLA]'],
+    draft: '<strong>Til:</strong> drift@nordiskpak.example · <strong>Emne:</strong> Re: Levering uge 5 (Ordre #4821)<br/><br/>Hej team — tak for hurtig besked. Kan vi køre dellevering på de 3 prioriterede varenumre til mandag, så vores udgående forsendelser stadig holder tidsplanen?'
+  }
+};
+
+function loadScenario(key, btn) {
+  const s = SCENARIOS[key];
+  if (btn) {
+    document.querySelectorAll('.scenario-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  document.getElementById('g-time').textContent = s.time;
+  document.getElementById('g-stream').textContent = s.stream;
+  document.getElementById('g-title').textContent = s.title;
+  document.getElementById('g-pills').innerHTML = s.pills
+    .map(p => `<span class="trace-pill ${p.drop ? 'drop' : ''}">${p.text}</span>`).join('');
+  document.getElementById('g-bullets').innerHTML = s.bullets
+    .map(b => `<li><span class="b-dot"></span><span>${b}</span></li>`).join('');
+  document.getElementById('g-sources').innerHTML = '<span>Kilder:</span>' + s.sources
+    .map(c => `<span class="cite">${c}</span>`).join('');
+  document.getElementById('g-draft').innerHTML = s.draft;
+  const chip = document.getElementById('g-approval-chip');
+  chip.className = 'chip chip-warn';
+  chip.textContent = 'Afventer dit svar';
+}
+
+function decideDraft(decision) {
+  const chip = document.getElementById('g-approval-chip');
+  if (decision === 'approved') {
+    chip.className = 'chip chip-ok';
+    chip.textContent = '✓ Godkendt · Kladde klar i indbakken';
+  } else {
+    chip.className = 'chip chip-bad';
+    chip.textContent = 'Afvist · Intet oprettet';
+  }
+}
+
+function setTheme(theme, btn) {
+  document.documentElement.setAttribute('data-theme', theme);
+  btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === btn)));
+}
+
+function copyCode(id, btn) {
+  const txt = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(txt).then(() => {
+    const old = btn.textContent;
+    btn.textContent = 'Kopieret ✓';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  });
+}
+
+// Highlight active rail link on scroll
+const links = Array.from(document.querySelectorAll('.rail-nav a'));
+const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 120;
+  let cur = links[0];
+  for (let i = 0; i < sections.length; i++) {
+    if (sections[i].offsetTop <= y) cur = links[i];
+  }
+  links.forEach(a => a.classList.toggle('on', a === cur));
+}, { passive: true });
+
+loadScenario('saas');
+</script>
+</body>
+</html>
