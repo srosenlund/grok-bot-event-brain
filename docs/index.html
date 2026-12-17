@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Event Brain · GenUI Blueprint & Claude Code Guide</title>
-<meta name="description" content="Giv dine AI-agenter kontekst før de vågner: generisk blueprint med fælles event stream i Supabase, 8 sek. berigelse før webhook, personlige bots og enkle team-bots i Slack." />
+<title>Grok Bot Event Brain · GenUI Blueprint & Claude Code Guide</title>
+<meta name="description" content="Bygget til Grok Bot: Giv dine personlige Grok Bots og delte Grok Bots i Slack eller Microsoft Teams fuld kontekst via fælles event stream i Supabase og 8 sek. berigelse." />
 <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
 <style>
@@ -464,7 +464,7 @@
         </svg>
       </span>
       <span class="brand-text">
-        <strong>Event Brain</strong>
+        <strong>Grok Bot Brain</strong>
         <small>GenUI · Blueprint</small>
       </span>
     </a>
@@ -480,7 +480,7 @@
       <a href="#infrastruktur"><span class="nav-dot"></span>Infrastruktur</a>
       <a href="#berigelse"><span class="nav-dot"></span>8 sek. berigelse</a>
       <a href="#worker"><span class="nav-dot"></span>Stateless Worker</a>
-      <a href="#team-bots"><span class="nav-dot agent"></span>Slack &amp; MS Teams</a>
+      <a href="#team-bots"><span class="nav-dot agent"></span>Grok Bots i Slack &amp; Teams</a>
       <a href="#database"><span class="nav-dot"></span>Datamodel (SQL)</a>
 
       <div class="nav-grp">Kom i gang</div>
@@ -502,9 +502,9 @@
   <!-- Main white canvas card -->
   <main id="top" class="main">
     <div class="wrap">
-      <div class="kicker"><span class="kicker-dot"></span>Åbent GenUI-blueprint · Alle virksomheder</div>
-      <h1>Giv dine AI-agenter kontekst — før de vågner.</h1>
-      <p class="hero-lead">Du kobler dine mails, din kalender og Slack eller Microsoft Teams på en AI-agent og regner med, at den <em>instantly</em> bliver skarpere. Det sker bare ikke, før virksomhedens hændelser samles i én fælles event stream og beriges med kontekst, inden agenten får besked.</p>
+      <div class="kicker"><span class="kicker-dot"></span>Åbent Grok Bot-blueprint · Alle virksomheder</div>
+      <h1>Giv dine Grok Bots kontekst — før de vågner.</h1>
+      <p class="hero-lead">Dette blueprint er bygget specifikt til <strong>Grok Bot</strong> (både personlige Grok Bots og delte team-Grok Bots i Slack eller Microsoft Teams). Du kobler dine mails, din kalender og chat på din Grok Bot og regner med, at den <em>instantly</em> bliver skarpere — men det sker først, når virksomhedens hændelser samles i én fælles event stream og beriges med kontekst, inden Grok Bot får besked.</p>
 
       <div class="action-row">
         <a class="btn btn-primary" href="#claude-setup">Sæt op med Claude Code</a>
@@ -513,21 +513,21 @@
       </div>
 
       <div class="metrics">
-        <div class="metric"><strong>Din stack</strong><span>Mail · Chat · CRM · Filer</span></div>
-        <div class="metric"><strong>≤ 8 sek.</strong><span>Berigelse før levering</span></div>
+        <div class="metric"><strong>Grok Bot</strong><span>Personlig + Slack &amp; Teams</span></div>
+        <div class="metric"><strong>≤ 8 sek.</strong><span>Berigelse før webhook</span></div>
         <div class="metric"><strong>GenUI-kort</strong><span>Kilder + godkendelse</span></div>
         <div class="metric"><strong>Kun kladder</strong><span>Aldrig auto-send</span></div>
       </div>
 
       <!-- Interactive GenUI Demo Surface -->
       <section id="genui-demo">
-        <div class="sec-label">Interaktivt eksempel · GenUI-flade</div>
-        <h2>Sådan ser kontekst og godkendelse ud i praksis</h2>
-        <p class="sec-lead">Skift mellem 3 typer virksomheder herunder for at se, hvordan én og samme event stream filtrerer støj, pakker konteksten og beder om eksplicit godkendelse på en mailkladde.</p>
+        <div class="sec-label">Interaktivt eksempel · Grok Bot GenUI-flade</div>
+        <h2>Sådan ser kontekst og godkendelse ud i din Grok Bot</h2>
+        <p class="sec-lead">Skift mellem 3 typer virksomheder herunder for at se, hvordan én og samme event stream filtrerer støj, pakker konteksten ind i webhooken til Grok Bot og beder om eksplicit godkendelse på en mailkladde.</p>
 
         <div class="genui-shell">
           <div class="genui-head">
-            <div class="genui-title"><span class="spark">✦</span> Agent-overflade · Kontekst &amp; godkendelse</div>
+            <div class="genui-title"><span class="spark">✦</span> Grok Bot · Kontekst &amp; godkendelse</div>
             <div class="scenario-tabs" role="tablist" aria-label="Vælg branche">
               <button type="button" class="active" onclick="loadScenario('saas', this)">SaaS · Kunde</button>
               <button type="button" onclick="loadScenario('agency', this)">Bureau · Projekt</button>
@@ -565,7 +565,7 @@
               <div class="confirm-actions">
                 <button type="button" class="btn btn-primary" style="height:34px;font-size:13px;" onclick="decideDraft('approved')">Godkend kladde</button>
                 <button type="button" class="btn btn-secondary" style="height:34px;font-size:13px;" onclick="decideDraft('denied')">Afvis</button>
-                <span class="confirm-note">🔒 Kun kladde i indbakken · Agenten må aldrig sende selv</span>
+                <span class="confirm-note">🔒 Kun kladde i indbakken · Grok Bot må aldrig sende selv</span>
               </div>
             </div>
           </div>
@@ -574,19 +574,19 @@
 
       <!-- Before / After -->
       <section id="arkitektur">
-        <div class="sec-label">01 · Hvorfor</div>
-        <h2>Koblet indbakke alene gør ikke en agent klog</h2>
-        <p class="sec-lead">En enkelt e-mail fortæller ikke agenten, hvem afsenderen er i dit netværk, hvilken kunde eller sag det gælder, hvad der ligger i CRM og chat, eller hvad I aftalte på sidste møde.</p>
+        <div class="sec-label">01 · Hvorfor til Grok Bot</div>
+        <h2>Koblet indbakke alene gør ikke en Grok Bot klog</h2>
+        <p class="sec-lead">En enkelt e-mail fortæller ikke din Grok Bot, hvem afsenderen er i dit netværk, hvilken kunde eller sag det gælder, hvad der ligger i CRM og Slack/Teams, eller hvad I aftalte på sidste møde.</p>
         <div class="grid-2">
           <div class="card">
             <span class="chip chip-bad" style="margin-bottom:10px;">Før · Direkte kobling</span>
-            <h3>Agenten vågner blank</h3>
-            <p>En ny mail lander direkte hos botten uden baggrund. Den kender ikke relationen, mangler åbne opgaver og ved ikke, om mailen bare er støj. Du ender med at copy-paste hele historikken selv.</p>
+            <h3>Grok Bot vågner blank</h3>
+            <p>En ny mail lander direkte hos Grok Bot uden baggrund. Den kender ikke relationen, mangler åbne opgaver og ved ikke, om mailen bare er støj. Du ender med at copy-paste hele historikken selv.</p>
           </div>
           <div class="card" style="border-color: var(--mark-line);">
-            <span class="chip chip-ok" style="margin-bottom:10px;">Efter · Beriget event stream</span>
-            <h3>Agenten vågner klar til handling</h3>
-            <p>Alle dine kilder skriver ind i én fælles event stream i Supabase. I op til 8 sekunder sorteres støj fra, kunden eller sagen matches, og fakta, beslutninger og opgaver pakkes ind i webhooken, før agenten vækkes.</p>
+            <span class="chip chip-ok" style="margin-bottom:10px;">Efter · Beriget event stream til Grok Bot</span>
+            <h3>Grok Bot vågner klar til handling</h3>
+            <p>Alle dine kilder skriver ind i én fælles event stream i Supabase. I op til 8 sekunder sorteres støj fra, kunden eller sagen matches, og fakta, beslutninger og opgaver pakkes ind i webhooken, før din Grok Bot vækkes.</p>
           </div>
         </div>
       </section>
@@ -667,7 +667,7 @@
       <!-- 8-second pipeline -->
       <section id="berigelse">
         <div class="sec-label">04 · 8-sekunders berigelsen</div>
-        <h2>3 trin inden webhooken rammer din agent</h2>
+        <h2>3 trin inden webhooken rammer din Grok Bot</h2>
         <p class="sec-lead">Referencekoden ligger i <a href="https://github.com/srosenlund/grok-bot-event-brain/blob/main/supabase/functions/enrich-and-dispatch/index.ts"><code>supabase/functions/enrich-and-dispatch/index.ts</code></a>. Det første lag kører helt uden sprogmodel, så støj og privatliv stoppes deterministisk i serveren.</p>
 
         <div class="step-list">
@@ -727,7 +727,7 @@
       <!-- Stateless Worker -->
       <section id="worker">
         <div class="sec-label">05 · Stateless baggrunds-worker</div>
-        <h2>Event-drevet worker til 8-sekunders berigelse og tunge jobs</h2>
+        <h2>Event-drevet worker der føder Grok Bot med kontekst</h2>
         <p class="sec-lead">Serverless-funktioner passer godt til indgang, men live-klassifikation, dokumentopsummeringer og morgenbriefs har brug for en lille, stateless container-worker (<a href="https://github.com/srosenlund/grok-bot-event-brain/tree/main/worker"><code>worker/</code></a> — klar til Docker, Sliplane, Fly.io eller Railway).</p>
 
         <div class="grid-2" style="margin-bottom:14px;">
@@ -761,9 +761,9 @@ docker run -p 8080:8080 --env-file .env event-brain-worker
 
       <!-- Team bots -->
       <section id="team-bots">
-        <div class="sec-label">06 · Slack &amp; Microsoft Teams</div>
-        <h2>Enkle team-bots i Slack eller Microsoft Teams + personlig assistent</h2>
-        <p class="sec-lead">Komplekse bot-rutiner skaber støj. Det enkle mønster virker i både <strong>Slack</strong> og <strong>Microsoft Teams</strong>: hver medarbejder/leder har sin egen personlige bot med klikbare overblikskort, og i teamets kanaler kører fokuserede bots med stramme regler for, hvornår de må blande sig.</p>
+        <div class="sec-label">06 · Grok Bots i Slack &amp; Microsoft Teams</div>
+        <h2>Delte Grok Bots i Slack eller Microsoft Teams + personlig Grok Bot</h2>
+        <p class="sec-lead">Vi bruger <strong>Grok Bot</strong> som det samlende agent-lag, så du slipper for at bygge hele brugerfladen selv. Mønstret virker i både <strong>Slack</strong> og <strong>Microsoft Teams</strong>: hver medarbejder/leder har sin egen personlige Grok Bot med klikbare overblikskort, og i teamets kanaler kører fokuserede Grok Bots med stramme regler for, hvornår de må blande sig.</p>
         <div class="grid-4">
           <div class="card">
             <div class="mono-sub">#sales · #customers</div>
@@ -828,7 +828,7 @@ Hjælp mig med at tilpasse dette blueprint til min virksomhed som en lille pilot
 1. Spørg mig kort om min forretning, mine 2-4 vigtigste arbejdsstrømme (streams) og min værktøjsstack (mail, chat, CRM, filer).
 2. Opdatér streams-tabellen og konfigurér støj- og privatlivsfilteret først (drop nyhedsbreve og 1:1 DM'er i serveren).
 3. Sæt worker/ op (lokalt eller i Docker) med Postgres LISTEN/NOTIFY og bekræft GET /healthz.
-4. Tilpas 1 personlig agent + 1 delt team-bot fra bots/-skabelonerne med stramme tavshedsregler og kun-kladde-regel på mail.
+4. Tilpas 1 personlig Grok Bot + 1 delt Grok Bot i Slack eller Microsoft Teams fra bots/-skabelonerne med stramme tavshedsregler og kun-kladde-regel på mail.
 
 Spørg mig om mine valg, før du opretter eller ændrer noget.</pre>
         </div>
